@@ -1,113 +1,80 @@
-import { useToast } from "@/hooks/use-toast"
-import url from "@/lib/url"
-import axios from "axios"
-import React, { useState } from "react"
+import { useState, type FormEvent } from "react";
+import axios from "axios";
+import { useToast } from "@/hooks/use-toast";
+import url from "@/lib/url";
+import { t } from "@/lib/theme";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "./ui/dialog"
-import { Button } from "./ui/button"
-import { Input } from "./ui/input"
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
+} from "./ui/dialog";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 
-interface SellDialogProps {
-  stock: string
-  totalShares: number
-  onComplete: () => void
+interface Props {
+  stock: string;
+  totalShares: number;
+  onComplete: () => void;
 }
 
-const SellDialogForIndianStocks: React.FC<SellDialogProps> = ({ stock, totalShares, onComplete }) => {
-  const [shares, setShares] = useState("")
-  const [loading, setLoading] = useState(false)
-  const [open, setOpen] = useState(false)
-  const { toast } = useToast()
+export default function SellDialogForIndianStocks({ stock, totalShares, onComplete }: Props) {
+  const [shares, setShares] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState(false);
+  const { toast } = useToast();
+  const name = stock.split(".")[0];
+  const qty = Number(shares);
+  const valid = Number.isInteger(qty) && qty > 0 && qty <= totalShares;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-
-    if (!shares || parseInt(shares) <= 0 || parseInt(shares) > totalShares) {
-      toast({
-        title: "Error",
-        description: "Please enter a valid number of shares to sell.",
-        variant: "destructive",
-      })
-      return
-    }
-
-    setLoading(true)
-
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!valid) return;
+    setLoading(true);
     try {
-      const token = localStorage.getItem("token")
-      const response = await axios.post(
+      const res = await axios.post(
         `${url}/sellindianstock`,
-        { symbol: stock.split('.')[0], shares: parseInt(shares) },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: token,
-          },
-        }
-      )
-      toast({
-        title: "Success",
-        description: response.data.message,
-      })
-      setOpen(false)
-      onComplete()
+        { symbol: name, shares: qty },
+        { headers: { Authorization: localStorage.getItem("token") } }
+      );
+      toast({ title: `Sold ${qty} ${name}`, description: res.data.message });
+      setShares("");
+      setOpen(false);
+      onComplete();
     } catch (error: any) {
+      const data = error.response?.data;
       toast({
-        title: "Error",
-        description: error.response?.data?.message || "Failed to sell stock",
+        title: `Couldn't sell ${name}`,
+        description: data?.error || data?.message || "Check your connection and try again.",
         variant: "destructive",
-      })
+      });
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">Sell {stock}</Button>
+        <Button aria-label={`Sell ${stock}`} className={`h-11 ${t.sell}`}>Sell</Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className={`sm:max-w-[400px] bg-white ${t.page.replace("bg-[#E8F0F7]", "")}`}>
         <DialogHeader>
-          <DialogTitle>Sell {stock}</DialogTitle>
-          <DialogDescription>
-            Enter the number of shares you want to sell.
-          </DialogDescription>
+          <DialogTitle className={t.display}>Sell {name}</DialogTitle>
+          <DialogDescription className={t.muted}>You hold {totalShares} shares.</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <label htmlFor="shares" className="text-right">
-                Shares
-              </label>
-              <Input
-                id="shares"
-                value={shares}
-                onChange={(e) => setShares(e.target.value)}
-                type="number"
-                min="1"
-                max={totalShares}
-                className="col-span-3"
-                placeholder="Enter number of shares"
-              />
-            </div>
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <label htmlFor={`sell-${name}`} className="text-sm font-medium">Shares to sell</label>
+          <div className="flex gap-2">
+            <Input id={`sell-${name}`} type="number" inputMode="numeric" min={1} max={totalShares}
+              value={shares} onChange={(e) => setShares(e.target.value)} />
+            <Button type="button" variant="outline" onClick={() => setShares(String(totalShares))}>All</Button>
           </div>
-          <DialogFooter>
-            <Button type="submit" disabled={loading}>
-              {loading ? "Selling..." : `Sell ${stock}`}
-            </Button>
-          </DialogFooter>
+          {shares && !valid && (
+            <p className="text-sm text-[#C23535]">Enter a whole number from 1 to {totalShares}.</p>
+          )}
+          <Button type="submit" disabled={!valid || loading} className="w-full bg-[#C23535] text-white hover:bg-[#A52C2C]">
+            {loading ? "Selling..." : "Sell shares"}
+          </Button>
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
-
-export default SellDialogForIndianStocks;

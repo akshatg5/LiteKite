@@ -1,5 +1,5 @@
 import { toast } from "@/hooks/use-toast";
-import axios from "axios";
+import { aiPost } from "@/lib/ai";
 import { useState } from "react";
 import { Button } from "./ui/button";
 import {
@@ -71,11 +71,10 @@ const SuggestStocksIndia: React.FC<SuggestStocksPropsIndia> = ({
         current_price: stock.current_price
       }));
 
-      const response = await axios.post(
-        "https://aisupport-five.vercel.app/api/suggest-stocks",
-        { total, stocks: transformedStocks, cash }
+      const response = await aiPost("suggest-stocks",
+        { total, stocks: transformedStocks, cash, market: "IN" }
       );
-      const parsedSuggestions: SuggestionResult = JSON.parse(response.data["analysis:"]);
+      const parsedSuggestions: SuggestionResult = response.data.analysis;
       setSuggestion(parsedSuggestions);
     } catch (error) {
       console.error("Unable to fetch analysis for portfolio.", error);
@@ -98,8 +97,8 @@ const SuggestStocksIndia: React.FC<SuggestStocksPropsIndia> = ({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" onClick={analyzePortfolio} disabled={stocks.length === 0} className="text-xl font-bold">
-        {stocks.length > 0 ? "Suggest Stocks" : "Buy Some Stocks First!!"}
+        <Button variant="outline" onClick={analyzePortfolio} disabled={stocks.length === 0} className="h-11 border-[#0F2238] bg-white font-semibold text-[#0F2238] hover:bg-[#0F2238] hover:text-white">
+        {stocks.length > 0 ? "Suggest Stocks" : "Buy a stock to get suggestions"}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[950px] max-w-full h-[90vh] flex flex-col">
@@ -132,7 +131,7 @@ const SuggestStocksIndia: React.FC<SuggestStocksPropsIndia> = ({
               <>
                 <div className="flex flex-col md:flex-col max-sm:flex-col gap-6">
                   <div className="space-y-4">
-                    <h3 className="text-xl font-bold">Portfolio Analysis</h3>
+                    <h3 className="h-11 border-[#0F2238] bg-white font-semibold text-[#0F2238] hover:bg-[#0F2238] hover:text-white">Portfolio Analysis</h3>
                     <div className="bg-secondary p-4 rounded-lg">
                       <p><span className="font-semibold">Risk profile:</span> {suggestion.portfolio_analysis.risk_profile}</p>
                       <p><span className="font-semibold">Investment Style:</span> {suggestion.portfolio_analysis.investment_style}</p>
@@ -140,7 +139,7 @@ const SuggestStocksIndia: React.FC<SuggestStocksPropsIndia> = ({
                     </div>
                   </div>
                   <div className="space-y-4">
-                    <h3 className="text-xl font-bold">Stock Suggestions</h3>
+                    <h3 className="h-11 border-[#0F2238] bg-white font-semibold text-[#0F2238] hover:bg-[#0F2238] hover:text-white">Stock Suggestions</h3>
                     <div className="bg-secondary p-4 rounded-lg space-y-2">
                       {Object.entries(suggestion.recommendations).map(([key, data]) => (
                         <div key={key} className="border-b border-primary-foreground/10 pb-2 last:border-b-0 last:pb-0">
@@ -154,7 +153,7 @@ const SuggestStocksIndia: React.FC<SuggestStocksPropsIndia> = ({
                     </div>
                   </div>
                   <div className="space-y-4">
-                    <h3 className="text-xl font-bold">Existing Holdings Advice</h3>
+                    <h3 className="h-11 border-[#0F2238] bg-white font-semibold text-[#0F2238] hover:bg-[#0F2238] hover:text-white">Existing Holdings Advice</h3>
                     <div className="bg-secondary p-4 rounded-lg">
                       <p>{suggestion.existing_holdings.advice}</p>
                     </div>

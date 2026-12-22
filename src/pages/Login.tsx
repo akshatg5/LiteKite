@@ -1,67 +1,42 @@
-import { useState, useEffect } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useState, type FormEvent } from "react";
+import axios from "axios";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  CardDescription,
-} from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Mail } from "lucide-react";
+import { GoogleLogin, CredentialResponse } from "@react-oauth/google";
+import AuthLayout, { Field, OrDivider, primaryButtonClass } from "@/components/AuthLayout";
 
 export const Login = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [googleloading, setGoogleLoading] = useState(false);
-  const { login, handleGoogleAuth, setAuthToken } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const { toast } = useToast();
 
-  useEffect(() => {
-    const urlParams = new URLSearchParams(location.search);
-    const token = urlParams.get('token');
-    const error = urlParams.get('error');
-
-    if (token) {
-      setAuthToken(token);
-      navigate('/portfolio');
-    } else if (error) {
+  const handleGoogleSuccess = async (response: CredentialResponse) => {
+    try {
+      if (!response.credential) throw new Error("No credential");
+      await loginWithGoogle(response.credential);
+      navigate("/portfolio");
+    } catch {
       toast({
         title: "Error",
         description: "Failed to login with Google",
         variant: "destructive",
       });
     }
-  }, [location, setAuthToken, navigate, toast]);
-
-  const handleGoogleSignIn = async () => {
-    setGoogleLoading(true);
-    try {
-      await handleGoogleAuth();
-    } catch (error) {
-      setGoogleLoading(false);
-      toast({
-        title: "Error",
-        description: "Failed to initiate Google login",
-        variant: "destructive",
-      });
-    }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     try {
       setLoading(true);
       await login(username, password);
       navigate("/portfolio");
-    } catch (error: any) {
-      if (error.response?.status === 401) {
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
         toast({
           title: "Error",
           description: "Invalid username or password!",
@@ -70,7 +45,7 @@ export const Login = () => {
       } else {
         toast({
           title: "Error",
-          description:"Please try again!",
+          description: "Please try again!",
           variant: "destructive",
         });
       }
@@ -80,52 +55,60 @@ export const Login = () => {
   };
 
   return (
-    <Card className="max-w-md flex justify-center flex-col mx-auto mt-5">
-      <CardHeader>
-        <CardTitle>Login</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <Input
-            type="text"
-            placeholder="Username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-          <Input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <Button type="submit" className="w-full">
-            {loading ? "Loading..." : "Login"}
-          </Button>
-        </form>
-        <Button
-          onClick={handleGoogleSignIn}
-          className="w-full my-2"
-          onLoad={() => setLoading(true)}
-        >
-         {googleloading ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Connecting to Google...
-            </>
-          ) : (
-            <>
-              <Mail className="mr-2" />
-              Login with Google
-            </>
-          )}
+    <AuthLayout
+      heading="Welcome back."
+      blurb="Your portfolio and open positions are where you left them."
+      cardTitle="Log in"
+    >
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <Field
+          id="username"
+          label="Username"
+          type="text"
+          autoComplete="username"
+          required
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+        />
+        <Field
+          id="password"
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <Button type="submit" disabled={loading} className={primaryButtonClass}>
+          {loading ? "Logging in..." : "Log in"}
         </Button>
-        <CardDescription className="text-center text-md mt-4">
-          Don't have an account?{" "}
-          <Link className="underline font-semibold" to={"/register"}>
-            Register
-          </Link>
-        </CardDescription>
-      </CardContent>
-    </Card>
+      </form>
+
+      <OrDivider />
+
+      <div className="flex justify-center">
+        <GoogleLogin
+          theme="outline"
+          size="large"
+          shape="rectangular"
+          width="320"
+          onSuccess={handleGoogleSuccess}
+          onError={() =>
+            toast({
+              title: "Error",
+              description: "Google sign-in was cancelled or failed",
+              variant: "destructive",
+            })
+          }
+        />
+      </div>
+
+      <p className="mt-6 text-center text-[#546A82]">
+        Don't have an account?{" "}
+        <Link className="font-semibold text-[#0F2238] underline underline-offset-4" to="/register">
+          Register
+        </Link>
+      </p>
+    </AuthLayout>
   );
 };

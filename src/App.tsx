@@ -20,11 +20,16 @@ import { HelmetProvider } from 'react-helmet-async';
 
 const ProtectedRoute = ({ children } : {children : React.ReactNode}) => {
   const { isAuthenticated } = useAuth();
-  return isAuthenticated ? children : <Navigate to="/login" />;
+  return isAuthenticated ? children : <Navigate to="/login" replace />;
+};
+
+const GuestRoute = ({ children } : {children : React.ReactNode}) => {
+  const { isAuthenticated } = useAuth();
+  return isAuthenticated ? <Navigate to="/portfolio" replace /> : children;
 };
 
 const App = () => {
-  const GOOGLE_CLIENT_ID = import.meta.env.GOOGLE_CLIENT_ID
+  const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
   return (
     <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
       <HelmetProvider>
@@ -37,8 +42,8 @@ const App = () => {
               <main className="mx-auto">
                 <Routes>
                   <Route path="/" element={<LandingPage />} />
-                  <Route path="/login" element={<Login />} />
-                  <Route path="/register" element={<Register />} />
+                  <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
+                  <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
                   <Route path="/portfolio" element={<ProtectedRoute><Portfolio /></ProtectedRoute>} />
                   <Route path="/portfolioindia" element={<ProtectedRoute><IndianPortfolio /></ProtectedRoute>} />
                   <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />

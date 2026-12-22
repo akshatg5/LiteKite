@@ -14,13 +14,14 @@ import { Loader2, AlertCircle, CheckCircle2, XCircle } from 'lucide-react';
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { CardDescription } from "@/components/ui/card";
-import axios from "axios";
+import { aiPost } from "@/lib/ai";
 
 interface AnalyzeDialogProps {
   stock: string;
   avg_price: number;
   shares: number;
   ltp: number;
+  market?: "US" | "IN";
 }
 
 interface AnalysisData {
@@ -29,7 +30,7 @@ interface AnalysisData {
   suggestion: string;
 }
 
-const AnalyzeDialog: React.FC<AnalyzeDialogProps> = ({ stock, avg_price, shares, ltp }) => {
+const AnalyzeDialog: React.FC<AnalyzeDialogProps> = ({ stock, avg_price, shares, ltp, market = "US" }) => {
   const [analysis, setAnalysis] = useState<AnalysisData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,13 +51,14 @@ const AnalyzeDialog: React.FC<AnalyzeDialogProps> = ({ stock, avg_price, shares,
         symbol: stock,
         avg_price,
         shares,
-        ltp
+        ltp,
+        market
       };
 
-      const response = await axios.post<{ analysis: string }>(`https://aisupport-five.vercel.app/api/analyze`, payload);
+      const response = await aiPost("analyze", payload);
       
       // Parse the analysis string into an object
-      const parsedAnalysis: AnalysisData = JSON.parse(response.data.analysis);
+      const parsedAnalysis: AnalysisData = response.data.analysis;
       setAnalysis(parsedAnalysis);
     } catch (error) {
       console.error("Unable to analyze the given stock", error);
@@ -92,7 +94,7 @@ const AnalyzeDialog: React.FC<AnalyzeDialogProps> = ({ stock, avg_price, shares,
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" onClick={analyzeStock}>Analyze {stock}</Button>
+        <Button variant="outline" aria-label={`Analyze ${stock}`} onClick={analyzeStock} className="h-11 border-[#0F2238] bg-white font-semibold text-[#0F2238] hover:bg-[#0F2238] hover:text-white">Analyze</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[950px] max-w-full h-[90vh] flex flex-col">
         <DialogHeader>

@@ -1,115 +1,99 @@
 import axios from "axios";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import url from "./lib/url";
 
 interface AuthContextType {
   isAuthenticated: boolean;
   login: (username: string, password: string) => Promise<void>;
-  logout: () => void;
+  /** Exchanges a Google ID token (from the Google button) for a session. Resolves true for a brand-new account. */
+  loginWithGoogle: (credential: string) => Promise<boolean>;
   register: (username: string, password: string) => Promise<void>;
-  handleGoogleAuth: () => Promise<void>;
-  setAuthToken: (token: string) => void;
-}
-
-interface User {
-  id: number;
-  email: string;
-  name?: string;
+  logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  //@ts-ignore
-  const [token, setToken] = useState<string | null>(null);
-  //@ts-ignore
-  const [user, setUser] = useState<User | null>(null);
+/** Expiry (ms since epoch) from the JWT payload, or 0 if unreadable. */
+const tokenExpiry = (token: string): number => {
+  try {
+    const payload = token.replace(/^Bearer /, "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(payload)).exp * 1000;
+  } catch {
+    return 0;
+  }
+};
 
-  useEffect(() => {
-    const storedToken = localStorage.getItem("token");
-    if (storedToken) {
-      setToken(storedToken);
-      setIsAuthenticated(true);
-    }
+/** Stored token if it is still valid, otherwise cleared. Read synchronously so a page refresh doesn't bounce to /login. */
+const readStoredToken = (): string | null => {
+  const stored = localStorage.getItem("token");
+  if (stored && tokenExpiry(stored) > Date.now()) {
+    axios.defaults.headers.common["Authorization"] = stored;
+    return stored;
+  }
+  localStorage.removeItem("token");
+  return null;
+};
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [token, setToken] = useState<string | null>(readStoredToken);
+
+  const startSession = (accessToken: string) => {
+    // Pages send the stored value as-is in the Authorization header, so keep the "Bearer " prefix.
+    const bearer = `Bearer ${accessToken}`;
+    localStorage.setItem("token", bearer);
+    axios.defaults.headers.common["Authorization"] = bearer;
+    setToken(bearer);
+  };
+
+  const logout = useCallback(() => {
+    localStorage.removeItem("token");
+    delete axios.defaults.headers.common["Authorization"];
+    setToken(null);
   }, []);
 
-  const setAuthToken = (accessToken: string) => {
-    const bearerToken = accessToken.startsWith('Bearer ') ? accessToken : `Bearer ${accessToken}`;
-    setToken(bearerToken);
-    setIsAuthenticated(true);
-    localStorage.setItem("token", bearerToken);
-    axios.defaults.headers.common['Authorization'] = bearerToken;
-  };
-
   const login = async (username: string, password: string) => {
-    try {
-      const res = await axios.post(`${url}/login`, { username, password });
-      const { access_token } = res.data;
-      setAuthToken(access_token);
-    } catch (error) {
-      console.error("Error logging in:", error);
-      throw error;
-    }
+    const res = await axios.post(`${url}/login`, { username, password });
+    startSession(res.data.access_token);
   };
 
-  const handleGoogleAuth = async () => {
-    try {
-      const response = await axios.get(`${url}/auth/google`, { withCredentials: true });
-      if (response.data && response.data.auth_url) {
-        window.location.href = response.data.auth_url;
-      } else {
-        throw new Error("Invalid response from server");
-      }
-    } catch (error) {
-      console.error("Error initiating Google authentication:", error);
-      throw error;
-    }
-  };
-
-  const logout = () => {
-    setToken(null);
-    setUser(null);
-    setIsAuthenticated(false);
-    localStorage.removeItem("token");
-    delete axios.defaults.headers.common['Authorization'];
+  const loginWithGoogle = async (credential: string) => {
+    const res = await axios.post(`${url}/auth/google`, { credential });
+    startSession(res.data.access_token);
+    return Boolean(res.data.is_new_user);
   };
 
   const register = async (username: string, password: string) => {
-    try {
-      await axios.post(`${url}/register`, { username, password });
-    } catch (error) {
-      console.error("Error registering:", error);
-      throw error;
-    }
+    const res = await axios.post(`${url}/register`, { username, password });
+    startSession(res.data.access_token);
   };
 
+  // An expired/invalid token on any API call ends the session. Failed logins are also 401s, so skip those.
   useEffect(() => {
     const interceptor = axios.interceptors.response.use(
       (response) => response,
       (error) => {
-        if (error.response?.status === 401) {
+        const requestUrl: string = error.config?.url ?? "";
+        const isAuthRequest = requestUrl.endsWith("/login") || requestUrl.endsWith("/register") || requestUrl.endsWith("/auth/google");
+        if (error.response?.status === 401 && !isAuthRequest) {
           logout();
         }
         return Promise.reject(error);
       }
     );
+    return () => axios.interceptors.response.eject(interceptor);
+  }, [logout]);
 
-    return () => {
-      axios.interceptors.response.eject(interceptor);
-    };
-  }, []);
+  // Log out when the token expires while the tab is open.
+  useEffect(() => {
+    if (!token) return;
+    const msLeft = tokenExpiry(token) - Date.now();
+    const timer = setTimeout(logout, Math.max(0, Math.min(msLeft, 2 ** 31 - 1)));
+    return () => clearTimeout(timer);
+  }, [token, logout]);
 
   return (
-    <AuthContext.Provider 
-      value={{ 
-        isAuthenticated, 
-        login, 
-        logout, 
-        register, 
-        handleGoogleAuth,
-        setAuthToken 
-      }}
+    <AuthContext.Provider
+      value={{ isAuthenticated: token !== null, login, loginWithGoogle, register, logout }}
     >
       {children}
     </AuthContext.Provider>

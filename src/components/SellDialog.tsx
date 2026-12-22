@@ -1,4 +1,5 @@
 import { useToast } from "@/hooks/use-toast"
+import { t } from "@/lib/theme"
 import url from "@/lib/url"
 import axios from "axios"
 import React, { useState } from "react"
@@ -72,7 +73,7 @@ const SellDialog: React.FC<SellDialogProps> = ({ stock, totalShares, onComplete 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">Sell {stock}</Button>
+        <Button aria-label={`Sell ${stock}`} className={`h-11 ${t.sell}`}>Sell</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>

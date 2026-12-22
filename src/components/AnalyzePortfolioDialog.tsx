@@ -1,5 +1,5 @@
 import { toast } from "@/hooks/use-toast";
-import axios from "axios";
+import { aiPost } from "@/lib/ai";
 import { useState } from "react";
 import { Button } from "./ui/button";
 import {
@@ -64,11 +64,10 @@ const AnalyzePortfolioDialog: React.FC<AnalyzePortfolioProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.post<{ analysis: string }>(
-        "https://aisupport-five.vercel.app/api/portfolio-analyze",
+      const response = await aiPost("portfolio-analyze",
         { total, stocks, cash }
       );
-      const parsedAnalysis: AnalysisResult = JSON.parse(response.data.analysis);
+      const parsedAnalysis: AnalysisResult = response.data.analysis;
       setAnalysis(parsedAnalysis);
     } catch (error) {
       console.error("Unable to fetch analysis for portfolio.", error);
@@ -86,7 +85,7 @@ const AnalyzePortfolioDialog: React.FC<AnalyzePortfolioProps> = ({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" onClick={analyzePortfolio} disabled={stocks.length === 0} className="text-xl font-bold">
+        <Button variant="outline" onClick={analyzePortfolio} disabled={stocks.length === 0} className="h-11 border-[#0F2238] bg-white font-semibold text-[#0F2238] hover:bg-[#0F2238] hover:text-white">
           Analyze Portfolio
         </Button>
       </DialogTrigger>
@@ -117,7 +116,7 @@ const AnalyzePortfolioDialog: React.FC<AnalyzePortfolioProps> = ({
               <>
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-4">
-                    <h3 className="text-xl font-bold">Portfolio Health</h3>
+                    <h3 className="h-11 border-[#0F2238] bg-white font-semibold text-[#0F2238] hover:bg-[#0F2238] hover:text-white">Portfolio Health</h3>
                     <div className="bg-secondary p-4 rounded-lg">
                       <p><span className="font-semibold">Diversification Score:</span> {analysis.portfolio_health.diversification_score}</p>
                       <p><span className="font-semibold">Risk Assessment:</span> {analysis.portfolio_health.risk_assessment}</p>
@@ -125,7 +124,7 @@ const AnalyzePortfolioDialog: React.FC<AnalyzePortfolioProps> = ({
                     </div>
                   </div>
                   <div className="space-y-4">
-                    <h3 className="text-xl font-bold">Stock Analysis</h3>
+                    <h3 className="h-11 border-[#0F2238] bg-white font-semibold text-[#0F2238] hover:bg-[#0F2238] hover:text-white">Stock Analysis</h3>
                     <div className="bg-secondary p-4 rounded-lg space-y-2">
                       {Object.entries(analysis.stock_analysis).map(([ticker, data]) => (
                         <div key={ticker} className="border-b border-primary-foreground/10 pb-2 last:border-b-0 last:pb-0">
@@ -137,7 +136,7 @@ const AnalyzePortfolioDialog: React.FC<AnalyzePortfolioProps> = ({
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <h3 className="text-xl font-bold">Recommendations</h3>
+                  <h3 className="h-11 border-[#0F2238] bg-white font-semibold text-[#0F2238] hover:bg-[#0F2238] hover:text-white">Recommendations</h3>
                   <div className="bg-secondary p-4 rounded-lg space-y-4">
                     <div>
                       <p className="font-semibold">Immediate Actions:</p>
@@ -152,7 +151,7 @@ const AnalyzePortfolioDialog: React.FC<AnalyzePortfolioProps> = ({
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <h3 className="text-xl font-bold">Market Context</h3>
+                  <h3 className="h-11 border-[#0F2238] bg-white font-semibold text-[#0F2238] hover:bg-[#0F2238] hover:text-white">Market Context</h3>
                   <div className="bg-secondary p-4 rounded-lg space-y-4">
                     <p><span className="font-semibold">Current Environment:</span> {analysis.market_context.current_environment}</p>
                     <div>

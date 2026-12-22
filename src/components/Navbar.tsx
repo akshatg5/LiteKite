@@ -4,126 +4,104 @@ import { Button } from "@/components/ui/button"
 import { Moon, Sun, Menu, X } from "lucide-react"
 import { useTheme } from './theme-provider'
 import { useAuth } from '@/AuthContext'
+import { KiteMark } from '@/components/KiteMark'
+import { t } from '@/lib/theme'
+
+const navItems = [
+  { to: "/portfolio", label: "US portfolio" },
+  { to: "/portfolioindia", label: "India portfolio" },
+  { to: "/buy", label: "Buy" },
+  { to: "/sell", label: "Sell" },
+  { to: "/history", label: "History" },
+  { to: "/quote", label: "Quote" },
+  { to: "/profile", label: "Profile" },
+]
+
+const outlineBtn = "h-11 border-[#0F2238] bg-white font-semibold text-[#0F2238] hover:bg-[#0F2238] hover:text-white"
 
 const Navbar = () => {
   const { theme, toggleTheme } = useTheme()
   const location = useLocation()
   const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
-  const {isAuthenticated} = useAuth()
+  const { isAuthenticated, logout } = useAuth()
 
-  const showBar = location.pathname !== '/'
-  if (!showBar) {
-    return null
-  }
+  if (location.pathname === '/') return null
 
   const handleLogOut = () => {
-    localStorage.removeItem("token")
+    setIsOpen(false)
+    logout()
     navigate('/')
   }
 
-  const navItems = [
-    { to: "/portfolio", label: "Portfolio ( USA )" },
-    { to: "/portfolioindia", label: "Portfolio ( India )" },
-    { to: "/buy", label: "Buy" },
-    { to: "/sell", label: "Sell" },
-    { to: "/history", label: "History" },
-    { to: "/quote", label: "Quote" },
-    { to: "/profile", label: "Profile" },
-  ]
+  const NavLink = ({ to, label, mobile }: { to: string; label: string; mobile?: boolean }) => {
+    const active = location.pathname === to
+    return (
+      <Link
+        to={to}
+        aria-current={active ? "page" : undefined}
+        onClick={() => setIsOpen(false)}
+        className={`flex min-h-11 items-center px-3 text-[15px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F2238] ${
+          active ? "font-semibold" : "font-medium text-[#546A82] hover:text-[#0F2238]"
+        } ${mobile ? "border-l-4 " + (active ? "border-[#FFC83D]" : "border-transparent") : "border-b-4 " + (active ? "border-[#FFC83D]" : "border-transparent")}`}
+      >
+        {label}
+      </Link>
+    )
+  }
 
-  const NavLink = ({ to, label, onClick }: { to: string; label: string; onClick?: () => void }) => (
-    <Link
-      to={to}
-      className="text-sm font-medium px-3 py-2 rounded-md hover:bg-accent"
-      onClick={onClick}
-    >
-      {label}
-    </Link>
+  const ThemeToggle = () => (
+    <Button variant="ghost" size="icon" onClick={toggleTheme} className="h-11 w-11" aria-label="Toggle theme">
+      {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+    </Button>
   )
 
-  const MobileNavbar = () => (
-    <div className="md:hidden">
-      <div className="flex items-center justify-between px-4 py-3 border-b">
-        <Link to="/" className="text-xl font-bold">LiteKite</Link>
-        <button
-          onClick={() => setIsOpen(!isOpen)}
-          className="text-gray-500 hover:text-gray-600 focus:outline-none focus:text-gray-600"
-          aria-label="Toggle menu"
-        >
-          {isOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
-      </div>
-      {isOpen && (
-        <div className="px-2 pt-2 pb-3 space-y-1 flex flex-col sm:px-3">
-          {isAuthenticated ? (
-            <>
-              {navItems.map((item) => (
-                <NavLink key={item.to} to={item.to} label={item.label} onClick={() => setIsOpen(false)} />
-              ))}
-              <div className="flex space-x-2 mt-2">
-                <Button onClick={handleLogOut} className="flex-1">Logout</Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={toggleTheme}
-                  className="flex-shrink-0"
-                  aria-label="Toggle theme"
-                >
-                  {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
-                </Button>
-              </div>
-            </>
-          ) : (
-            <div className="flex space-x-2">
-              <Link to="/login">
-                <Button>Sign In</Button>
-              </Link>
-              <Link to="/register">
-                <Button>Sign Up</Button>
-              </Link>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  )
-
-  const DesktopNavbar = () => (
-    <div className="hidden md:block">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          <div className="flex items-center">
-            <Link to="/" className="text-xl font-bold">LiteKite</Link>
-          </div>
-          
-          <div className="flex items-center space-x-4">
-            {isAuthenticated ? navItems.map((item) => (
-              <NavLink key={item.to} to={item.to} label={item.label} />
-            )) : 
-            <div className='flex space-x-2'>
-            <Link to={'/login'} >
-              <Button>
-                Sign In
-                </Button>
-              </Link>
-            <Link to={'/register'} >
-              <Button>
-                Sign Up
-                </Button>
-              </Link>
-              </div>
-            }
-          </div>
-        </div>
-      </div>
+  const authButtons = (
+    <div className="flex gap-2">
+      <Link to="/login"><Button className={outlineBtn} variant="outline">Sign in</Button></Link>
+      <Link to="/register"><Button className={`h-11 ${t.primary}`}>Sign up</Button></Link>
     </div>
   )
 
   return (
-    <nav className="bg-background border-b">
-      <MobileNavbar />
-      <DesktopNavbar />
+    <nav className={`relative z-50 border-b border-[#0F2238] ${t.page}`} aria-label="Main">
+      <div className="mx-auto flex h-16 max-w-[1500px] items-center justify-between gap-4 px-4 md:px-8">
+        <Link to="/" className="flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F2238]">
+          <KiteMark />
+          <span className={`${t.display} text-xl font-extrabold`}>LiteKite</span>
+        </Link>
+
+        {/* Wide screens */}
+        <div className="hidden items-center gap-1 lg:flex">
+          {isAuthenticated ? (
+            <>
+              {navItems.map((i) => <NavLink key={i.to} {...i} />)}
+              <ThemeToggle />
+              <Button variant="outline" className={`ml-2 ${outlineBtn}`} onClick={handleLogOut}>Log out</Button>
+            </>
+          ) : authButtons}
+        </div>
+
+        {/* Narrow screens */}
+        <Button variant="ghost" size="icon" className="h-11 w-11 lg:hidden"
+          onClick={() => setIsOpen(!isOpen)} aria-label={isOpen ? "Close menu" : "Open menu"} aria-expanded={isOpen}>
+          {isOpen ? <X size={24} /> : <Menu size={24} />}
+        </Button>
+      </div>
+
+      {isOpen && (
+        <div className={`absolute inset-x-0 top-full border-b border-[#0F2238] px-4 pb-4 pt-2 lg:hidden ${t.page}`}>
+          {isAuthenticated ? (
+            <div className="flex flex-col">
+              {navItems.map((i) => <NavLink key={i.to} {...i} mobile />)}
+              <div className="mt-3 flex gap-2">
+                <Button variant="outline" className={`flex-1 ${outlineBtn}`} onClick={handleLogOut}>Log out</Button>
+                <ThemeToggle />
+              </div>
+            </div>
+          ) : authButtons}
+        </div>
+      )}
     </nav>
   )
 }

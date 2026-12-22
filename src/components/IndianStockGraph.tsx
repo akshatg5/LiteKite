@@ -24,6 +24,7 @@ import url from "@/lib/url";
 
 
 import axios from 'axios';
+import { aiPost } from "@/lib/ai";
 import { Loader2 } from "lucide-react";
 import { Button } from "./ui/button";
 
@@ -106,15 +107,14 @@ export const InteractiveIndianStockChart: FC<InteractiveStockChartProps> = ({
   const getPredictedData = async (stockData: any[], ticker: string) => {
     try {
       setIsPredicting(true);
-      const response = await axios.post(
-        "https://aisupport-five.vercel.app/api/stock-prediction",
+      const response = await aiPost("stock-prediction",
         {
           symbol: ticker,
           graph_data: stockData,
         }
       );
 
-      const parsedResponse = JSON.parse(response.data.analysis);
+      const parsedResponse = response.data.analysis;
       setPredictedData(parsedResponse.predictions);
     } catch (error: any) {
       console.error("Unable to fetch the data", error);
