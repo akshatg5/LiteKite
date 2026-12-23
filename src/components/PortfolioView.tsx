@@ -1,10 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Info, Plus } from "lucide-react";
+import { Info, Plus, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import url from "@/lib/url";
-import { t, signed, pct, pnlColor } from "@/lib/theme";
+import { t, signed, pct, pnlColor, boughtLines } from "@/lib/theme";
 import type { Holding, Market } from "@/lib/markets";
 import { MarketPanel } from "@/components/MarketPanel";
 import { Button } from "@/components/ui/button";
@@ -157,6 +157,17 @@ export default function PortfolioView({ market }: { market: Market }) {
             </div>
           )}
 
+          {holdings.some((h) => h.stale) && (
+            <div role="status" className="flex items-start gap-3 rounded-lg border border-[#0F2238]/30 bg-white p-4">
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+              <p>
+                Live prices for {holdings.filter((h) => h.stale).map((h) => label(h.ticker)).join(", ")} couldn't be loaded.
+                Those holdings are shown at what you paid until the price comes back.{" "}
+                <button onClick={fetchPortfolio} className="font-semibold underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-[#0F2238]">Refresh prices</button>
+              </p>
+            </div>
+          )}
+
           {holdings.length > 0 && (
             <section aria-label="Holdings" className="overflow-hidden rounded-lg border border-[#0F2238]/20 bg-white">
               <div className={`hidden border-b border-[#0F2238]/20 px-4 py-3 text-sm font-semibold ${t.muted} ${cols}`}>
@@ -166,8 +177,12 @@ export default function PortfolioView({ market }: { market: Market }) {
               <ul>
                 {holdings.map((h) => {
                   const cost = h.avgCost * h.shares;
-                  const gain = h.value - cost;
+                  const gain = h.stale ? 0 : h.value - cost;
                   const name = label(h.ticker);
+                  const bought = boughtLines(h.firstBought, h.lastBought);
+                  const boughtText = bought.map((l) => <span key={l} className="block">{l}</span>);
+                  const priceText = h.stale ? "Unavailable" : money(h.price);
+                  const pnlText = h.stale ? "Unavailable" : fmt(gain);
                   const chartButton = (
                     <button onClick={() => setChartTicker(h.ticker)} title={`Show ${name} price chart`}
                       className={`${t.display} min-h-11 text-lg underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-[#0F2238]`}>
@@ -187,27 +202,33 @@ export default function PortfolioView({ market }: { market: Market }) {
                     <li key={h.ticker} className="border-b border-[#0F2238]/10 last:border-b-0">
                       {/* Wide screens: one row of columns */}
                       <div className={`hidden px-4 py-2 ${cols}`}>
-                        <div className="flex items-center gap-1">
-                          <div>{chartButton}{h.name && h.name.toLowerCase() !== name.toLowerCase() && <p className={`-mt-2 truncate text-sm ${t.muted}`}>{h.name}</p>}</div>
-                          {info}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1">{chartButton}{info}</div>
+                          {h.name && h.name.toLowerCase() !== name.toLowerCase() && <p className={`-mt-1 truncate text-sm ${t.muted}`}>{h.name}</p>}
+                          {bought.length > 0 && <p className={`-mt-1 pb-1 text-sm ${t.muted}`}>{boughtText}</p>}
                         </div>
                         <span>{h.shares}</span>
                         <span>{money(h.avgCost)}</span>
-                        <span>{money(h.price)}</span>
-                        <span>{money(h.value)}</span>
-                        <span className={`font-semibold ${pnlColor(gain)}`}>{fmt(gain)}<span className="block text-sm">{pct(gain, cost)}</span></span>
+                        <span className={h.stale ? t.muted : ""}>{priceText}</span>
+                        <span className={h.stale ? t.muted : ""}>{money(h.value)}</span>
+                        <span className={`font-semibold ${pnlColor(gain)}`}>
+                          {pnlText}{!h.stale && <span className="block text-sm">{pct(gain, cost)}</span>}
+                        </span>
                         {actions}
                       </div>
                       {/* Narrow screens: a stacked card */}
                       <div className="space-y-3 p-4 lg:hidden">
                         <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-center gap-1">{chartButton}{info}</div>
+                          <div>
+                            <div className="flex items-center gap-1">{chartButton}{info}</div>
+                            {bought.length > 0 && <p className={`-mt-1 text-sm ${t.muted}`}>{boughtText}</p>}
+                          </div>
                           <p className={`text-right font-semibold ${pnlColor(gain)}`}>
-                            {fmt(gain)}<span className="block text-sm">{pct(gain, cost)}</span>
+                            {pnlText}{!h.stale && <span className="block text-sm">{pct(gain, cost)}</span>}
                           </p>
                         </div>
                         <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
-                          {([["Qty", h.shares], ["Avg. cost", money(h.avgCost)], ["Price", money(h.price)], ["Value", money(h.value)]] as const).map(([k, v]) => (
+                          {([["Qty", h.shares], ["Avg. cost", money(h.avgCost)], ["Price", priceText], ["Value", money(h.value)]] as const).map(([k, v]) => (
                             <div key={k} className="flex justify-between">
                               <dt className={t.muted}>{k}</dt><dd className="font-medium">{v}</dd>
                             </div>
@@ -244,4 +265,4 @@ export default function PortfolioView({ market }: { market: Market }) {
   );
 }
 
-const cols = "lg:grid lg:grid-cols-[minmax(9rem,1.4fr)_3rem_1fr_1fr_1.1fr_minmax(10rem,1.5fr)_10.5rem] lg:items-center lg:gap-3";
+const cols = "lg:grid lg:grid-cols-[minmax(10.5rem,1.5fr)_3rem_1fr_1fr_1.1fr_minmax(10rem,1.5fr)_10.5rem] lg:items-center lg:gap-3";

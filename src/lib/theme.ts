@@ -23,3 +23,14 @@ export const pct = (n: number, base: number) =>
   base ? `${n > 0 ? "+" : ""}${((n / base) * 100).toFixed(2)}%` : "0.00%";
 export const pnlColor = (n: number) =>
   n > 0 ? "text-[#0B7A50]" : n < 0 ? "text-[#C23535]" : "text-[#546A82]";
+
+const day = (iso: string) =>
+  new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+/** ["Bought 12 Mar 2026"], plus "Added 3 Dec 2026" when more shares were bought on a later day. */
+export const boughtLines = (first: string | null, last: string | null): string[] => {
+  if (!first) return [];
+  const lines = [`Bought ${day(first)}`];
+  if (last && new Date(last).toDateString() !== new Date(first).toDateString()) lines.push(`Added ${day(last)}`);
+  return lines;
+};

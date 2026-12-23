@@ -20,6 +20,11 @@ export interface Holding {
   avgCost: number;
   price: number;
   value: number;
+  /** The live price couldn't be loaded, so price and value are the holding's cost. */
+  stale: boolean;
+  /** ISO timestamps of the first and the most recent purchase. */
+  firstBought: string | null;
+  lastBought: string | null;
 }
 
 /** Everything that differs between the US and India portfolio pages. */
@@ -66,6 +71,7 @@ export const usMarket: Market = {
   toHolding: (s) => ({
     ticker: s.ticker, shares: s.totalshares, avgCost: s.avg_purcase_price,
     price: s.current_price, value: s.current_value,
+    stale: Boolean(s.price_stale), firstBought: s.first_bought ?? null, lastBought: s.last_bought ?? null,
   }),
   Chart: InteractiveStockChart,
   renderAnalyze: (x) => h(AnalyzeDialog, { stock: x.ticker, avg_price: x.avgCost, ltp: x.price, shares: x.shares }),
@@ -94,6 +100,7 @@ export const indiaMarket: Market = {
   toHolding: (s) => ({
     ticker: s.ticker, name: s.name, shares: s.totalShares, avgCost: s.avg_purchase_price,
     price: s.current_price, value: s.current_value,
+    stale: Boolean(s.price_stale), firstBought: s.first_bought ?? null, lastBought: s.last_bought ?? null,
   }),
   Chart: InteractiveIndianStockChart,
   renderAnalyze: (x) => h(AnalyzeDialog, { stock: x.ticker, avg_price: x.avgCost, ltp: x.price, shares: x.shares, market: "IN" }),
