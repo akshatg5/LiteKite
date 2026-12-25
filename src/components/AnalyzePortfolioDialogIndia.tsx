@@ -1,5 +1,5 @@
 import { toast } from "@/hooks/use-toast";
-import { aiPost } from "@/lib/ai";
+import { aiPost, aiErrorMessage } from "@/lib/ai";
 import { useState } from "react";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
@@ -72,7 +72,7 @@ const AnalyzePortfolioIndiaDialog: React.FC<AnalyzePortfolioProps> = ({
       setAnalysis(parsedAnalysis);
     } catch (error) {
       console.error("Unable to fetch analysis for portfolio.", error);
-      setError("Analysis Failed. Please try again.");
+      setError(aiErrorMessage(error));
       toast({
         title: "Analysis Failed",
         description: "Unable to analyze portfolio. Please try again.",

@@ -14,7 +14,7 @@ import { Loader2, AlertCircle, CheckCircle2, XCircle } from 'lucide-react';
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { CardDescription } from "@/components/ui/card";
-import { aiPost } from "@/lib/ai";
+import { aiPost, aiErrorMessage } from "@/lib/ai";
 
 interface AnalyzeDialogProps {
   stock: string;
@@ -62,7 +62,7 @@ const AnalyzeDialog: React.FC<AnalyzeDialogProps> = ({ stock, avg_price, shares,
       setAnalysis(parsedAnalysis);
     } catch (error) {
       console.error("Unable to analyze the given stock", error);
-      const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred";
+      const errorMessage = aiErrorMessage(error);
       setError(errorMessage);
       toast({
         title: "Analysis Error",
