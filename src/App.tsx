@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Route, Routes, Navigate} from 'react-router-do
 import { Toaster } from "@/components/ui/toaster"
 import { AuthProvider, useAuth } from './AuthContext';
 import Navbar from './components/Navbar';
+import Footer from './components/Footer';
 import Portfolio from './pages/Portfolio';
 import { Register } from './pages/Register';
 import { Login } from './pages/Login';
@@ -36,9 +37,9 @@ const App = () => {
         <AuthProvider>
           <Router>
             <Analytics />
-            <div className="min-h-screen bg-background text-foreground">
+            <div className="flex min-h-screen flex-col bg-[#E8F0F7] text-[#0F2238]">
             <Navbar /> 
-              <main className="mx-auto">
+              <main className="mx-auto w-full flex-1">
                 <Routes>
                   <Route path="/" element={<LandingPage />} />
                   <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
@@ -56,6 +57,7 @@ const App = () => {
                   <Route path="/profile" element={<Navigate to="/account" replace />} />
                 </Routes>
               </main>
+              <Footer />
             </div>
           </Router>
           <Toaster />
