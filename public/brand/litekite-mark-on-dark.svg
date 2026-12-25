@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="512" height="512" fill="none" role="img" aria-label="LiteKite">
+  <path d="M12 2 20 10 12 18 4 10Z" fill="#FFC83D" stroke="#E8F0F7" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M12 2v16M4 10h16" stroke="#E8F0F7" stroke-width="1.2"/>
+  <path d="M12 18c0 2.2 3 2.2 3 4.2" stroke="#E8F0F7" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

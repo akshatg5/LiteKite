@@ -15,6 +15,7 @@ import Info from './pages/Info';
 import Markets from './pages/Markets';
 import Orders from './pages/Orders';
 import Account from './pages/Account';
+import Admin from './pages/Admin';
 import IndianPortfolio from './pages/IndiaPortfolio';
 import { HelmetProvider } from 'react-helmet-async';
 
@@ -46,6 +47,7 @@ const App = () => {
                   <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
                   <Route path="/portfolio" element={<ProtectedRoute><Portfolio /></ProtectedRoute>} />
                   <Route path="/portfolioindia" element={<ProtectedRoute><IndianPortfolio /></ProtectedRoute>} />
+                  <Route path="/admin" element={<Admin />} />
                   <Route path="/markets" element={<ProtectedRoute><Markets /></ProtectedRoute>} />
                   <Route path="/orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
                   <Route path="/account" element={<ProtectedRoute><Account /></ProtectedRoute>} />
