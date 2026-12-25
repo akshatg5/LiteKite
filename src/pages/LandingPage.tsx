@@ -347,14 +347,6 @@ export default function LandingPage() {
         </section>
         )}
       </main>
-
-      <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-sm text-[#546A82]">
-        <div className="flex items-center gap-2 text-[#0F2238]">
-          <KiteMark className="h-5 w-5" />
-          <span className="lk-display font-bold">Litekite</span>
-        </div>
-        <p>&copy; {new Date().getFullYear()} Litekite. All rights reserved. Simulated trading only.</p>
-      </footer>
     </div>
   );
 }

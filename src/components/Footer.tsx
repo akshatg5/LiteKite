@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { ArrowUpRight, Coffee } from "lucide-react";
 import { useAuth } from "@/AuthContext";
 import { KiteMark } from "@/components/KiteMark";
@@ -28,10 +28,7 @@ const External = ({ href, children }: { href: string; children: ReactNode }) => 
 );
 
 const Footer = () => {
-  const { pathname } = useLocation();
   const { isAuthenticated } = useAuth();
-
-  if (pathname === "/") return null; // the landing page has its own footer
 
   return (
     <footer className={`mt-16 border-t border-[#0F2238] ${t.page}`}>
