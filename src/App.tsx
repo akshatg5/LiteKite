@@ -16,12 +16,15 @@ import Markets from './pages/Markets';
 import Orders from './pages/Orders';
 import Account from './pages/Account';
 import Admin from './pages/Admin';
+import AddEmail from './pages/AddEmail';
 import IndianPortfolio from './pages/IndiaPortfolio';
 import { HelmetProvider } from 'react-helmet-async';
 
 const ProtectedRoute = ({ children } : {children : React.ReactNode}) => {
-  const { isAuthenticated } = useAuth();
-  return isAuthenticated ? children : <Navigate to="/login" replace />;
+  const { isAuthenticated, needsEmail } = useAuth();
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (needsEmail === null) return <div role="status" className="p-8 text-center text-[#546A82]">Loading...</div>;
+  return needsEmail ? <AddEmail /> : children;
 };
 
 const GuestRoute = ({ children } : {children : React.ReactNode}) => {

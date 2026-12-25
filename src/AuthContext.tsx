@@ -7,8 +7,11 @@ interface AuthContextType {
   login: (username: string, password: string) => Promise<void>;
   /** Exchanges a Google ID token (from the Google button) for a session. Resolves true for a brand-new account. */
   loginWithGoogle: (credential: string) => Promise<boolean>;
-  register: (username: string, password: string) => Promise<void>;
+  register: (username: string, password: string, email: string) => Promise<void>;
   logout: () => void;
+  /** null while checking. True for older accounts that never gave an email. */
+  needsEmail: boolean | null;
+  emailAdded: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -36,6 +39,7 @@ const readStoredToken = (): string | null => {
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [token, setToken] = useState<string | null>(readStoredToken);
+  const [needsEmail, setNeedsEmail] = useState<boolean | null>(null);
 
   const startSession = (accessToken: string) => {
     // Pages send the stored value as-is in the Authorization header, so keep the "Bearer " prefix.
@@ -62,8 +66,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return Boolean(res.data.is_new_user);
   };
 
-  const register = async (username: string, password: string) => {
-    const res = await axios.post(`${url}/register`, { username, password });
+  const register = async (username: string, password: string, email: string) => {
+    const res = await axios.post(`${url}/register`, { username, password, email });
     startSession(res.data.access_token);
   };
 
@@ -83,6 +87,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => axios.interceptors.response.eject(interceptor);
   }, [logout]);
 
+  // Older accounts have no email. Find out once per session so the app can ask for it.
+  useEffect(() => {
+    if (!token) { setNeedsEmail(null); return; }
+    let cancelled = false;
+    axios.get(`${url}/profile`, { headers: { Authorization: token } })
+      .then((res) => { if (!cancelled) setNeedsEmail(!res.data.email); })
+      .catch(() => { if (!cancelled) setNeedsEmail(false); }); // a failed check shouldn't lock anyone out
+    return () => { cancelled = true; };
+  }, [token]);
+
   // Log out when the token expires while the tab is open.
   useEffect(() => {
     if (!token) return;
@@ -93,7 +107,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   return (
     <AuthContext.Provider
-      value={{ isAuthenticated: token !== null, login, loginWithGoogle, register, logout }}
+      value={{ isAuthenticated: token !== null, login, loginWithGoogle, register, logout, needsEmail, emailAdded: () => setNeedsEmail(false) }}
     >
       {children}
     </AuthContext.Provider>

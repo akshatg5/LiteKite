@@ -9,6 +9,7 @@ import AuthLayout, { Field, OrDivider, primaryButtonClass } from "@/components/A
 
 export const Register = () => {
   const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -51,7 +52,7 @@ export const Register = () => {
     }
     try {
       setLoading(true);
-      await register(username, password);
+      await register(username, password, email.trim());
       navigate("/portfolio");
       toast({
         title: "Success",
@@ -93,6 +94,17 @@ export const Register = () => {
           hint="3-30 characters: letters, numbers, . _ -"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
+        />
+        <Field
+          id="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          required
+          maxLength={254}
+          hint="Use your own email address."
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
         />
         <Field
           id="password"
