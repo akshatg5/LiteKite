@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { Area, AreaChart, CartesianGrid, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Sparkles } from "lucide-react";
 import url from "@/lib/url";
 import { aiPost } from "@/lib/ai";
@@ -127,7 +127,7 @@ export function PriceChart({ market, ticker, onLast }: { market: Market; ticker:
               formatter={(v: number, name: string) => [market.money(v), name === "projected" ? "AI projection" : "Close"]} />
             <ReferenceLine y={first} stroke={STRING} strokeDasharray="2 4" />
             <Area type="monotone" dataKey="close" stroke={color} strokeWidth={2} fill="url(#fillClose)" dot={false} isAnimationActive={false} connectNulls={false} />
-            {projection.length > 0 && <Line type="monotone" dataKey="projected" stroke={INK} strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} />}
+            {projection.length > 0 && <Area type="monotone" dataKey="projected" stroke={INK} strokeWidth={2} strokeDasharray="5 4" fill="none" dot={false} isAnimationActive={false} connectNulls={false} />}
           </AreaChart>
         </ResponsiveContainer>
       </div>
