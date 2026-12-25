@@ -24,7 +24,7 @@ export function SymbolSearch({ market, onPick }: { market: Market; onPick: (tick
         const res = await axios.get(`${url}${market.paths.search}?q=${encodeURIComponent(query.trim())}&limit=8`, {
           headers: { Authorization: localStorage.getItem("token") },
         });
-        if (!stale) setResults(res.data.map((x: { name: string; symbol: string }) => ({ name: x.name, ticker: x.symbol })));
+        if (!stale) setResults((Array.isArray(res.data) ? res.data : []).map((x: { name: string; symbol: string }) => ({ name: x.name, ticker: x.symbol })));
       } catch {
         if (!stale) setFailed(true);
       } finally {
@@ -44,9 +44,10 @@ export function SymbolSearch({ market, onPick }: { market: Market; onPick: (tick
         <CommandInput value={query} onValueChange={setQuery} placeholder={market.searchLabel} aria-label={market.searchLabel}
           className="h-12 text-base" />
         {busy && <Loader2 className="absolute right-3 top-3.5 h-5 w-5 animate-spin" aria-label="Searching" />}
-        {open && (
-          <CommandList onMouseDown={(e) => e.preventDefault()}
-            className="absolute left-0 right-0 top-full z-30 mt-1 max-h-80 rounded-lg border border-[#0F2238] bg-white shadow-[4px_4px_0_0_#0F2238]">
+        {/* Always mounted, only hidden: cmdk reads this list on every change and throws if it is gone. */}
+        {(
+          <CommandList onMouseDown={(e) => e.preventDefault()} hidden={!open}
+            className={`absolute left-0 right-0 top-full z-30 mt-1 max-h-80 rounded-lg border border-[#0F2238] bg-white shadow-[4px_4px_0_0_#0F2238] ${open ? "" : "hidden"}`}>
             {failed && <p role="alert" className="p-4 text-sm text-[#C23535]">Search didn't work. Check your connection and try again.</p>}
             {!failed && !query.trim() && <p className={`px-4 pt-3 text-sm ${t.muted}`}>Popular stocks</p>}
             {!failed && !busy && query.trim() && results.length === 0 && (
