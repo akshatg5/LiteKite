@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import url from "@/lib/url";
 import { t } from "@/lib/theme";
 import type { Market } from "@/lib/markets";
-import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Command, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
 /** Search box with a keyboard-friendly result list. Shows popular stocks until you type. */
 export function SymbolSearch({ market, onPick }: { market: Market; onPick: (ticker: string) => void }) {
@@ -49,7 +49,14 @@ export function SymbolSearch({ market, onPick }: { market: Market; onPick: (tick
             className="absolute left-0 right-0 top-full z-30 mt-1 max-h-80 rounded-lg border border-[#0F2238] bg-white shadow-[4px_4px_0_0_#0F2238]">
             {failed && <p role="alert" className="p-4 text-sm text-[#C23535]">Search didn't work. Check your connection and try again.</p>}
             {!failed && !query.trim() && <p className={`px-4 pt-3 text-sm ${t.muted}`}>Popular stocks</p>}
-            {!failed && <CommandEmpty>No stocks match "{query}". Try a company name or a ticker.</CommandEmpty>}
+            {!failed && !busy && query.trim() && results.length === 0 && (
+              <div role="status" className="p-4">
+                <p className="font-semibold">We don't have that stock saved in our database.</p>
+                <p className={`mt-1 text-sm ${t.muted}`}>
+                  LiteKite is a mock stock exchange, so we only list a selection of stocks, not every one on the market.
+                </p>
+              </div>
+            )}
             {results.map(({ ticker, name }) => (
               <CommandItem key={ticker} value={ticker} onSelect={() => pick(ticker)} className="min-h-12 cursor-pointer gap-3 px-4">
                 <span className={`${t.display} w-24 shrink-0`}>{market.label(ticker)}</span>
