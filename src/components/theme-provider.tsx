@@ -19,8 +19,9 @@ export const useTheme = () => {
 
 export const ThemeProvider = ({children} : {children : any}) => {
     const [theme, setTheme] = useState<Theme>(() => {
-        const localTheme = localStorage.getItem('theme') as Theme | null;
-        return localTheme || 'light';
+        // The design tokens are light-only; ignore any stored dark preference.
+        localStorage.removeItem('theme');
+        return 'light';
     });
    
     const toggleTheme = () => {

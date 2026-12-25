@@ -5,10 +5,8 @@ import { Info, Plus, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import url from "@/lib/url";
 import { t, signed, pct, pnlColor, boughtLines } from "@/lib/theme";
-import type { Holding, Market } from "@/lib/markets";
-import { MarketPanel } from "@/components/MarketPanel";
+import { tradeLink, type Holding, type Market } from "@/lib/markets";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface RawPortfolio { stocks: unknown[]; cash: number; total: number }
 
@@ -35,8 +33,6 @@ export default function PortfolioView({ market }: { market: Market }) {
   const { money, label } = market;
   const [raw, setRaw] = useState<RawPortfolio | null>(null);
   const [failed, setFailed] = useState(false);
-  const [chartTicker, setChartTicker] = useState<string | null>(null);
-  const [panelOpen, setPanelOpen] = useState(() => window.innerWidth >= 1280);
   const { toast } = useToast();
   const navigate = useNavigate();
   const fmt = (n: number) => signed(n, money);
@@ -44,7 +40,7 @@ export default function PortfolioView({ market }: { market: Market }) {
   const fetchPortfolio = async () => {
     setFailed(false);
     try {
-      const res = await axios.get(`${url}${market.portfolioPath}`, {
+      const res = await axios.get(`${url}${market.paths.portfolio}`, {
         headers: { Authorization: localStorage.getItem("token") },
       });
       setRaw(res.data);
@@ -57,13 +53,6 @@ export default function PortfolioView({ market }: { market: Market }) {
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { fetchPortfolio(); }, []);
-
-  useEffect(() => {
-    if (!panelOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPanelOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [panelOpen]);
 
   const holdings = useMemo(() => (raw ? raw.stocks.map(market.toHolding) : []), [raw, market]);
   const segments = useMemo(
@@ -92,15 +81,13 @@ export default function PortfolioView({ market }: { market: Market }) {
 
   return (
     <div className={`${t.page} min-h-[calc(100vh-4rem)]`}>
-      <div className={`mx-auto grid max-w-[1500px] gap-6 p-4 md:p-8 ${panelOpen ? "xl:grid-cols-[minmax(0,1fr)_24rem]" : ""}`}>
+      <div className="mx-auto max-w-[1300px] p-4 md:p-8">
         <div className="min-w-0 space-y-6">
           <header className="flex flex-wrap items-center justify-between gap-3">
             <h1 className={`${t.display} text-3xl`}>{market.title}</h1>
-            {!panelOpen && (
-              <Button className={`${t.primary} h-11 gap-2 px-5`} onClick={() => setPanelOpen(true)}>
-                <Plus className="h-5 w-5" aria-hidden="true" /> Buy stocks
-              </Button>
-            )}
+            <Button asChild className={`${t.primary} h-11 gap-2 px-5`}>
+              <Link to={`/markets?m=${market.code}`}><Plus className="h-5 w-5" aria-hidden="true" /> Buy stocks</Link>
+            </Button>
           </header>
 
           {/* The ticket: the result in words on the left, the account on the stub */}
@@ -135,7 +122,7 @@ export default function PortfolioView({ market }: { market: Market }) {
                 <>
                   <p className={`${t.display} text-2xl leading-tight md:text-3xl`}>You have {money(raw.cash)} to invest</p>
                   <p className={`mt-1 max-w-md ${t.muted}`}>Pick a company from the stock list and buy your first shares. It is practice money, so nothing here is real.</p>
-                  <Button className={`${t.primary} mt-5 h-11 px-5`} onClick={() => setPanelOpen(true)}>Buy your first stock</Button>
+                  <Button asChild className={`${t.primary} mt-5 h-11 px-5`}><Link to={`/markets?m=${market.code}`}>Buy your first stock</Link></Button>
                 </>
               )}
             </div>
@@ -184,10 +171,10 @@ export default function PortfolioView({ market }: { market: Market }) {
                   const priceText = h.stale ? "Unavailable" : money(h.price);
                   const pnlText = h.stale ? "Unavailable" : fmt(gain);
                   const chartButton = (
-                    <button onClick={() => setChartTicker(h.ticker)} title={`Show ${name} price chart`}
-                      className={`${t.display} min-h-11 text-lg underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-[#0F2238]`}>
+                    <Link to={tradeLink(market.code, h.ticker)} title={`Open ${name} chart and order ticket`}
+                      className={`${t.display} flex min-h-11 items-center text-lg underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-[#0F2238]`}>
                       {name}
-                    </button>
+                    </Link>
                   );
                   const info = (
                     <Link to={`/info/${h.ticker}`} aria-label={`About ${name}`}
@@ -196,7 +183,11 @@ export default function PortfolioView({ market }: { market: Market }) {
                     </Link>
                   );
                   const actions = (
-                    <div className="flex gap-2">{market.renderAnalyze(h)}{market.renderSell(h, fetchPortfolio)}</div>
+                    <div className="flex gap-2">
+                      {market.renderAnalyze(h)}
+                      <Button asChild className={`h-11 px-4 ${t.buy}`}><Link to={tradeLink(market.code, h.ticker, "buy")} aria-label={`Buy more ${name}`}>Buy</Link></Button>
+                      <Button asChild className={`h-11 px-4 ${t.sell}`}><Link to={tradeLink(market.code, h.ticker, "sell")} aria-label={`Sell ${name}`}>Sell</Link></Button>
+                    </div>
                   );
                   return (
                     <li key={h.ticker} className="border-b border-[#0F2238]/10 last:border-b-0">
@@ -244,25 +235,9 @@ export default function PortfolioView({ market }: { market: Market }) {
           )}
         </div>
 
-        {panelOpen && <div className="fixed inset-0 top-16 z-30 bg-[#0F2238]/40 xl:hidden" onClick={() => setPanelOpen(false)} aria-hidden="true" />}
-        {panelOpen && (
-          <aside aria-label="Buy stocks"
-            className="fixed bottom-0 right-0 top-16 z-40 w-[min(24rem,92vw)] border-l border-[#0F2238] bg-[#E8F0F7] xl:sticky xl:top-24 xl:z-auto xl:h-[calc(100vh-7rem)] xl:w-auto xl:self-start xl:overflow-hidden xl:rounded-lg xl:border">
-            <MarketPanel market={market} onClose={() => setPanelOpen(false)} onBought={fetchPortfolio} />
-          </aside>
-        )}
       </div>
-
-      <Dialog open={chartTicker !== null} onOpenChange={(o) => !o && setChartTicker(null)}>
-        <DialogContent className="h-[90vh] w-full max-w-5xl overflow-y-auto bg-white">
-          <DialogHeader>
-            <DialogTitle className={t.display}>{chartTicker && label(chartTicker)} price chart</DialogTitle>
-          </DialogHeader>
-          {chartTicker && <market.Chart ticker={chartTicker} />}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
 
-const cols = "lg:grid lg:grid-cols-[minmax(10.5rem,1.5fr)_3rem_1fr_1fr_1.1fr_minmax(10rem,1.5fr)_10.5rem] lg:items-center lg:gap-3";
+const cols = "lg:grid lg:grid-cols-[minmax(10.5rem,1.5fr)_3rem_1fr_1fr_1.1fr_minmax(10rem,1.5fr)_13.5rem] lg:items-center lg:gap-3";

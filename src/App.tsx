@@ -4,17 +4,16 @@ import { Toaster } from "@/components/ui/toaster"
 import { AuthProvider, useAuth } from './AuthContext';
 import Navbar from './components/Navbar';
 import Portfolio from './pages/Portfolio';
-import { Buy, Sell } from './pages/Trade';
 import { Register } from './pages/Register';
 import { Login } from './pages/Login';
-import History from './pages/History';
-import GetQuote from './pages/Quote';
 import { ThemeProvider } from './components/theme-provider';
 import LandingPage from './pages/LandingPage';
 import { Analytics } from "@vercel/analytics/react"
 import { GoogleOAuthProvider } from '@react-oauth/google';
-import Profile from './pages/Profile';
 import Info from './pages/Info';
+import Markets from './pages/Markets';
+import Orders from './pages/Orders';
+import Account from './pages/Account';
 import IndianPortfolio from './pages/IndiaPortfolio';
 import { HelmetProvider } from 'react-helmet-async';
 
@@ -46,12 +45,15 @@ const App = () => {
                   <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
                   <Route path="/portfolio" element={<ProtectedRoute><Portfolio /></ProtectedRoute>} />
                   <Route path="/portfolioindia" element={<ProtectedRoute><IndianPortfolio /></ProtectedRoute>} />
-                  <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-                  <Route path="/buy" element={<ProtectedRoute><Buy /></ProtectedRoute>} />
-                  <Route path="/sell" element={<ProtectedRoute><Sell /></ProtectedRoute>} />
-                  <Route path="/history" element={<ProtectedRoute><History /></ProtectedRoute>} />
-                  <Route path="/quote" element={<GetQuote />} />
-                  <Route path='/info/:stock' element={<Info />} />
+                  <Route path="/markets" element={<ProtectedRoute><Markets /></ProtectedRoute>} />
+                  <Route path="/orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
+                  <Route path="/account" element={<ProtectedRoute><Account /></ProtectedRoute>} />
+                  <Route path="/info/:stock" element={<ProtectedRoute><Info /></ProtectedRoute>} />
+                  <Route path="/buy" element={<Navigate to="/markets" replace />} />
+                  <Route path="/sell" element={<Navigate to="/markets" replace />} />
+                  <Route path="/quote" element={<Navigate to="/markets" replace />} />
+                  <Route path="/history" element={<Navigate to="/orders" replace />} />
+                  <Route path="/profile" element={<Navigate to="/account" replace />} />
                 </Routes>
               </main>
             </div>

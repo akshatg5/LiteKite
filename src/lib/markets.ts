@@ -1,16 +1,15 @@
-import { createElement as h, type ComponentType, type ReactNode } from "react";
+import { createElement as h, type ReactNode } from "react";
 import { topUSStocks } from "@/data/TopUSStocksList";
 import { topIndianStocks } from "@/data/TopIndianStocksList";
 import { inr, usd } from "@/lib/theme";
 import AnalyzeDialog from "@/components/AnalayzeDialog";
-import SellDialog from "@/components/SellDialog";
-import SellDialogForIndianStocks from "@/components/SellDialogForIndianStocks";
 import AnalyzePortfolioDialog from "@/components/AnalyzePortfolioDialog";
 import AnalyzePortfolioIndiaDialog from "@/components/AnalyzePortfolioDialogIndia";
 import SuggestStocks from "@/components/SuggestStocks";
 import SuggestStocksIndia from "@/components/SuggestStocksIndia";
-import { InteractiveStockChart } from "@/components/Graph";
-import { InteractiveIndianStockChart } from "@/components/IndianStockGraph";
+
+export type MarketCode = "US" | "IN";
+export type Side = "buy" | "sell";
 
 /** One holding, in the same shape for both markets. */
 export interface Holding {
@@ -27,55 +26,54 @@ export interface Holding {
   lastBought: string | null;
 }
 
-/** Everything that differs between the US and India portfolio pages. */
+/** Everything that differs between the US and India markets. */
 export interface Market {
-  code: "US" | "IN";
+  code: MarketCode;
   title: string;
+  currency: "USD" | "INR";
   money: (n: number) => string;
-  /** Short name of a ticker as shown to people (India tickers end in .NS). */
+  /** Short name of a ticker as shown to people (India tickers may end in .NS). */
   label: (ticker: string) => string;
-  portfolioPath: string;
-  panel: {
-    list: { ticker: string; name: string }[];
-    listTitle: string;
-    searchLabel: string;
-    searchPath: string;
-    quotePath: string;
-    buyPath: string;
-    /** Symbol the backend expects for quote and buy requests. */
-    symbol: (ticker: string) => string;
+  /** Symbol the backend expects in quote, buy and sell requests. */
+  symbol: (ticker: string) => string;
+  popular: { ticker: string; name: string }[];
+  searchLabel: string;
+  paths: {
+    portfolio: string;
+    search: string;
+    quote: string;
+    buy: string;
+    sell: string;
+    chart: string; // GET {chart}/{symbol}
+    history: string;
   };
   /** Raw API stock → Holding. */
   toHolding: (raw: any) => Holding; // eslint-disable-line @typescript-eslint/no-explicit-any
-  Chart: ComponentType<{ ticker: string }>;
   renderAnalyze: (h: Holding) => ReactNode;
-  renderSell: (h: Holding, onComplete: () => void) => ReactNode;
   renderPortfolioAi: (p: { cash: number; total: number; stocks: any[] }) => ReactNode; // eslint-disable-line @typescript-eslint/no-explicit-any
 }
+
+const holding = (s: any, shares: number, avgCost: number): Holding => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
+  ticker: s.ticker, name: s.name, shares, avgCost,
+  price: s.current_price, value: s.current_value,
+  stale: Boolean(s.price_stale), firstBought: s.first_bought ?? null, lastBought: s.last_bought ?? null,
+});
 
 export const usMarket: Market = {
   code: "US",
   title: "US portfolio",
+  currency: "USD",
   money: usd,
   label: (t) => t,
-  portfolioPath: "/portfolio",
-  panel: {
-    list: topUSStocks,
-    listTitle: "Popular US stocks",
-    searchLabel: "Search US stocks",
-    searchPath: "/ussearch",
-    quotePath: "/quote",
-    buyPath: "/buy",
-    symbol: (t) => t,
+  symbol: (t) => t,
+  popular: topUSStocks,
+  searchLabel: "Search US stocks by name or ticker",
+  paths: {
+    portfolio: "/portfolio", search: "/ussearch", quote: "/quote", buy: "/buy", sell: "/sell",
+    chart: "/stock_data", history: "/history",
   },
-  toHolding: (s) => ({
-    ticker: s.ticker, shares: s.totalshares, avgCost: s.avg_purcase_price,
-    price: s.current_price, value: s.current_value,
-    stale: Boolean(s.price_stale), firstBought: s.first_bought ?? null, lastBought: s.last_bought ?? null,
-  }),
-  Chart: InteractiveStockChart,
+  toHolding: (s) => holding(s, s.totalshares, s.avg_purcase_price),
   renderAnalyze: (x) => h(AnalyzeDialog, { stock: x.ticker, avg_price: x.avgCost, ltp: x.price, shares: x.shares }),
-  renderSell: (x, onComplete) => h(SellDialog, { stock: x.ticker, totalShares: x.shares, onComplete }),
   renderPortfolioAi: (p) => [
     h(AnalyzePortfolioDialog, { key: "a", ...p }),
     h(SuggestStocks, { key: "s", ...p }),
@@ -85,28 +83,26 @@ export const usMarket: Market = {
 export const indiaMarket: Market = {
   code: "IN",
   title: "India portfolio",
+  currency: "INR",
   money: inr,
   label: (t) => t.split(".")[0],
-  portfolioPath: "/indianportfolio",
-  panel: {
-    list: topIndianStocks,
-    listTitle: "Nifty 50",
-    searchLabel: "Search NSE stocks",
-    searchPath: "/indiansearch",
-    quotePath: "/indianquote",
-    buyPath: "/buyindianstock",
-    symbol: (t) => t.split(".")[0],
+  symbol: (t) => t.split(".")[0],
+  popular: topIndianStocks,
+  searchLabel: "Search NSE stocks by name or symbol",
+  paths: {
+    portfolio: "/indianportfolio", search: "/indiansearch", quote: "/indianquote", buy: "/buyindianstock",
+    sell: "/sellindianstock", chart: "/indian_stock_data", history: "/indianstockhistory",
   },
-  toHolding: (s) => ({
-    ticker: s.ticker, name: s.name, shares: s.totalShares, avgCost: s.avg_purchase_price,
-    price: s.current_price, value: s.current_value,
-    stale: Boolean(s.price_stale), firstBought: s.first_bought ?? null, lastBought: s.last_bought ?? null,
-  }),
-  Chart: InteractiveIndianStockChart,
+  toHolding: (s) => holding(s, s.totalShares, s.avg_purchase_price),
   renderAnalyze: (x) => h(AnalyzeDialog, { stock: x.ticker, avg_price: x.avgCost, ltp: x.price, shares: x.shares, market: "IN" }),
-  renderSell: (x, onComplete) => h(SellDialogForIndianStocks, { stock: x.ticker, totalShares: x.shares, onComplete }),
   renderPortfolioAi: (p) => [
     h(AnalyzePortfolioIndiaDialog, { key: "a", ...p }),
     h(SuggestStocksIndia, { key: "s", ...p }),
   ],
 };
+
+export const markets: Record<MarketCode, Market> = { US: usMarket, IN: indiaMarket };
+
+/** Link to the Markets page for a stock, optionally with the order ticket on a side. */
+export const tradeLink = (market: MarketCode, ticker: string, side?: Side) =>
+  `/markets?m=${market}&s=${encodeURIComponent(market === "IN" ? ticker.split(".")[0] : ticker)}${side ? `&side=${side}` : ""}`;

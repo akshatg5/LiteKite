@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from "@/components/ui/button"
-import { Moon, Sun, Menu, X } from "lucide-react"
-import { useTheme } from './theme-provider'
+import { Menu, X } from "lucide-react"
 import { useAuth } from '@/AuthContext'
 import { KiteMark } from '@/components/KiteMark'
 import { t } from '@/lib/theme'
@@ -10,17 +9,14 @@ import { t } from '@/lib/theme'
 const navItems = [
   { to: "/portfolio", label: "US portfolio" },
   { to: "/portfolioindia", label: "India portfolio" },
-  { to: "/buy", label: "Buy" },
-  { to: "/sell", label: "Sell" },
-  { to: "/history", label: "History" },
-  { to: "/quote", label: "Quote" },
-  { to: "/profile", label: "Profile" },
+  { to: "/markets", label: "Markets" },
+  { to: "/orders", label: "Orders" },
+  { to: "/account", label: "Account" },
 ]
 
 const outlineBtn = "h-11 border-[#0F2238] bg-white font-semibold text-[#0F2238] hover:bg-[#0F2238] hover:text-white"
 
 const Navbar = () => {
-  const { theme, toggleTheme } = useTheme()
   const location = useLocation()
   const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
@@ -50,12 +46,6 @@ const Navbar = () => {
     )
   }
 
-  const ThemeToggle = () => (
-    <Button variant="ghost" size="icon" onClick={toggleTheme} className="h-11 w-11" aria-label="Toggle theme">
-      {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
-    </Button>
-  )
-
   const authButtons = (
     <div className="flex gap-2">
       <Link to="/login"><Button className={outlineBtn} variant="outline">Sign in</Button></Link>
@@ -76,7 +66,6 @@ const Navbar = () => {
           {isAuthenticated ? (
             <>
               {navItems.map((i) => <NavLink key={i.to} {...i} />)}
-              <ThemeToggle />
               <Button variant="outline" className={`ml-2 ${outlineBtn}`} onClick={handleLogOut}>Log out</Button>
             </>
           ) : authButtons}
@@ -96,8 +85,7 @@ const Navbar = () => {
               {navItems.map((i) => <NavLink key={i.to} {...i} mobile />)}
               <div className="mt-3 flex gap-2">
                 <Button variant="outline" className={`flex-1 ${outlineBtn}`} onClick={handleLogOut}>Log out</Button>
-                <ThemeToggle />
-              </div>
+                </div>
             </div>
           ) : authButtons}
         </div>
