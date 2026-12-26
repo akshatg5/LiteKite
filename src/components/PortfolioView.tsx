@@ -7,6 +7,7 @@ import url from "@/lib/url";
 import { t, signed, pct, pnlColor, boughtLines } from "@/lib/theme";
 import { tradeLink, type Holding, type Market } from "@/lib/markets";
 import { Button } from "@/components/ui/button";
+import { SellDialog } from "@/components/SellDialog";
 
 interface RawPortfolio { stocks: unknown[]; cash: number; total: number }
 
@@ -186,7 +187,7 @@ export default function PortfolioView({ market }: { market: Market }) {
                     <div className="flex gap-2">
                       {market.renderAnalyze(h)}
                       <Button asChild className={`h-11 px-4 ${t.buy}`}><Link to={tradeLink(market.code, h.ticker, "buy")} aria-label={`Buy more ${name}`}>Buy</Link></Button>
-                      <Button asChild className={`h-11 px-4 ${t.sell}`}><Link to={tradeLink(market.code, h.ticker, "sell")} aria-label={`Sell ${name}`}>Sell</Link></Button>
+                      <SellDialog market={market} holding={h} cash={raw?.cash ?? 0} onSold={fetchPortfolio} />
                     </div>
                   );
                   return (

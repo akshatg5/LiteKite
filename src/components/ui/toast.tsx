@@ -30,6 +30,9 @@ const toastVariants = cva(
         default: "border bg-background text-foreground",
         destructive:
           "destructive group border-destructive bg-destructive text-destructive-foreground",
+        // Order confirmations are drawn by TradeBanner in toaster.tsx; these only make the variants valid.
+        buy: "",
+        sell: "",
       },
     },
     defaultVariants: {
